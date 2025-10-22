@@ -402,19 +402,46 @@
                 publicado: document.getElementById('story-published').checked,
                 infantil: document.getElementById('story-kids').checked,
                 autor_id: currentUser.id,
-                // Adiciona os dados de vídeo
+                // Dados de vídeo (podem ser removidos se a coluna não existir)
                 url_video: storyVideoUrl.value,
                 formato_video: storyVideoFormat.value
             };
 
             let savedMitoId = storyId;
-            if (storyId) {
-                const { error } = await supabaseClient.from('mitos').update(mitoData).eq('id', storyId);
-                if (error) { showNotification('Erro ao atualizar: ' + error.message, 'error'); return; }
-            } else {
-                const { data, error } = await supabaseClient.from('mitos').insert(mitoData).select('id').single();
-                if (error) { showNotification('Erro ao criar: ' + error.message, 'error'); return; }
-                savedMitoId = data.id;
+
+            // Helper para tentar inserir/atualizar e aplicar fallback se colunas não existirem
+            const attemptUpsert = async (data) => {
+                if (storyId) {
+                    return await supabaseClient.from('mitos').update(data).eq('id', storyId);
+                } else {
+                    return await supabaseClient.from('mitos').insert(data).select('id').single();
+                }
+            };
+
+            let { data: upsertData, error: upsertError } = await attemptUpsert(mitoData);
+
+            if (upsertError) {
+                const msg = upsertError.message || '';
+                // Se a coluna de vídeo não existir no schema, removemos os campos e tentamos novamente
+                if (msg.includes("'formato_video' column") || msg.includes('url_video')) {
+                    const hadFormato = 'formato_video' in mitoData;
+                    const hadUrl = 'url_video' in mitoData;
+                    delete mitoData.formato_video;
+                    delete mitoData.url_video;
+                    ({ data: upsertData, error: upsertError } = await attemptUpsert(mitoData));
+                    if (!upsertError) {
+                        showNotification('História salva sem campos de vídeo (adicione as colunas url_video e formato_video em "mitos" para habilitar vídeos).', 'success');
+                    }
+                }
+            }
+
+            if (upsertError) {
+                showNotification('Erro ao salvar: ' + upsertError.message, 'error');
+                return;
+            }
+
+            if (!storyId) {
+                savedMitoId = upsertData?.id || savedMitoId;
             }
 
             const { data: { paginas: originalPages } } = await supabaseClient.from('mitos').select('paginas(*)').eq('id', savedMitoId).single();
@@ -441,7 +468,9 @@
                  if (error) { showNotification('Erro ao salvar páginas: ' + error.message, 'error'); return; }
             }
             
-            showNotification('Salvo com Sucesso');
+            if (!upsertError) {
+                showNotification('Salvo com Sucesso');
+            }
             editorModal.classList.add('hidden');
             await fetchStories();
         }
