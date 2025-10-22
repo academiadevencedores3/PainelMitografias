@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mitografias - Painel do Administrador</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #e5e7eb; }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        .rich-text-editor:focus { outline: none; }
+        .rich-text-editor img { max-width: 100%; height: auto; border-radius: 0.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Container Principal da Aplicação -->
+    <div id="app" class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="font-cinzel text-4xl md:text-5xl font-bold text-gray-900">Painel do Administrador</h1>
+            <p class="text-gray-600 mt-2">Gerencie o conteúdo do portal Mitografias</p>
+        </header>
+
+        <!-- Seção de Login do Admin -->
+        <div id="admin-login-section" class="max-w-md mx-auto mb-8 bg-white p-6 rounded-lg shadow-md">
+             <h2 class="text-xl font-bold font-cinzel text-center mb-4 text-gray-800">Login</h2>
+             <form id="login-form" class="space-y-4">
+                 <input type="email" id="login-email" placeholder="Email" class="w-full p-2 border rounded-md bg-gray-50 focus:ring-amber-500 focus:border-amber-500" required>
+                 <div class="relative">
+                    <input type="password" id="login-password" placeholder="Senha" class="w-full p-2 pr-10 border rounded-md bg-gray-50 focus:ring-amber-500 focus:border-amber-500" required>
+                    <button type="button" id="toggle-password-btn" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-gray-700">
+                        <svg id="eye-open-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                            <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.022 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
+                        </svg>
+                        <svg id="eye-closed-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" viewBox="0 0 20 20" fill="currentColor">
+                           <path fill-rule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.014 10.014 0 0019.542 10C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-4.512 1.074l-1.78-1.781zm4.261 4.26l1.514 1.515a2.003 2.003 0 01-2.45 2.45l-1.514-1.514a4 4 0 00-3.054 5.832A10.025 10.025 0 01.458 10c1.274-4.057 5.022-7 9.542-7 .847 0 1.673.12 2.468.355L8.01 6.554a4.002 4.002 0 00-1.954.001zM10 12a2 2 0 110-4 2 2 0 010 4z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                 </div>
+                 <button type="submit" class="w-full bg-amber-800 text-white py-2 rounded-md hover:bg-amber-900 transition-colors">Entrar</button>
+             </form>
+        </div>
+
+        <!-- Painel do Admin (visível após login) -->
+        <div id="admin-panel" class="text-center mb-8 hidden">
+            <button id="add-story-btn" class="bg-green-700 text-white px-6 py-2 rounded-lg hover:bg-green-800 transition-colors shadow-md">Adicionar Nova História</button>
+            <button id="logout-btn" class="bg-red-700 text-white px-6 py-2 rounded-lg hover:bg-red-800 transition-colors shadow-md ml-4">Sair</button>
+        </div>
+
+        <!-- Tabela de Histórias -->
+        <main id="stories-table-container" class="bg-white p-6 rounded-lg shadow-md hidden">
+             <div class="overflow-x-auto">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Título</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categoria</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stories-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Linhas da tabela serão inseridas aqui -->
+                    </tbody>
+                </table>
+             </div>
+        </main>
+        
+        <div id="loader" class="text-center py-10">
+             <p class="text-gray-600">Carregando...</p>
+        </div>
+
+    </div>
+
+    <!-- Modal do Editor (para Admin) -->
+    <div id="editor-modal" class="fixed inset-0 bg-black/70 hidden z-50 overflow-y-auto p-4">
+        <div class="bg-white max-w-4xl mx-auto rounded-lg p-6 my-8">
+            <h2 id="editor-title" class="text-2xl font-bold font-cinzel mb-6">Editor de História</h2>
+            <form id="editor-form" class="space-y-6">
+                <input type="hidden" id="story-id">
+                <input type="file" id="image-upload-input" class="hidden" accept="image/*">
+                
+                <!-- Campos da história principal -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input type="text" id="story-title" placeholder="Título da História" class="w-full p-2 border rounded" required>
+                    <div class="flex items-center gap-2">
+                        <input type="url" id="story-cover" placeholder="URL da Imagem de Capa" class="w-full p-2 border rounded">
+                        <button type="button" id="upload-cover-btn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm whitespace-nowrap">Upar Capa</button>
+                    </div>
+                </div>
+
+                <!-- Novos campos de organização -->
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 rounded-md border">
+                    <div>
+                        <label for="story-category" class="block text-sm font-medium text-gray-700">Categoria</label>
+                        <select id="story-category" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                            <option>Egípcia</option>
+                            <option>Mesopotâmica</option>
+                            <option>Índia</option>
+                            <option>Maia</option>
+                            <option>Nórdica</option>
+                            <option>Grega</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="story-type" class="block text-sm font-medium text-gray-700">Tipo de Conteúdo</label>
+                        <select id="story-type" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                            <option value="completa">História Completa</option>
+                            <option value="resumida">História Resumida</option>
+                            <option value="video">Vídeo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Campos para Vídeo (aparecem condicionalmente) -->
+                <div id="video-fields" class="hidden space-y-4 p-4 bg-gray-50 rounded-md border">
+                    <div>
+                        <label for="story-video-url" class="block text-sm font-medium text-gray-700">URL do Vídeo (YouTube)</label>
+                        <input type="url" id="story-video-url" placeholder="https://www.youtube.com/watch?v=..." class="mt-1 block w-full p-2 border rounded-md">
+                    </div>
+                    <div>
+                        <label for="story-video-format" class="block text-sm font-medium text-gray-700">Formato do Vídeo</label>
+                        <select id="story-video-format" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                            <option value="16:9">16:9 (Paisagem)</option>
+                            <option value="9:16">9:16 (Vertical)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="story-summary" class="block text-sm font-medium text-gray-700">Resumo</label>
+                    <textarea id="story-summary" rows="3" class="mt-1 block w-full p-2 border rounded-md" placeholder="Um breve resumo que aparecerá no card da história."></textarea>
+                </div>
+                
+                <!-- Toggle switches para Publicado e Infantil -->
+                <div class="flex items-center space-x-8">
+                     <div class="flex items-center">
+                        <input id="story-published" type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                        <label for="story-published" class="ml-2 block text-sm text-gray-900">Publicado</label>
+                    </div>
+                    <div class="flex items-center">
+                        <input id="story-kids" type="checkbox" class="h-4 w-4 text-pink-600 focus:ring-pink-500 border-gray-300 rounded">
+                        <label for="story-kids" class="ml-2 block text-sm text-gray-900">Conteúdo Infantil</label>
+                    </div>
+                </div>
+
+
+                <!-- Editores de Texto -->
+                <div class="space-y-4">
+                    <details class="bg-gray-50 p-3 rounded-lg" open>
+                        <summary class="font-semibold cursor-pointer">Introdução</summary>
+                        <div class="mt-2 border rounded bg-white">
+                           <div class="formatting-toolbar flex flex-wrap items-center gap-1 p-1 border-b bg-gray-50"></div>
+                           <div id="story-intro" contenteditable="true" class="rich-text-editor p-2 w-full focus:outline-none min-h-[8rem]"></div>
+                        </div>
+                    </details>
+                    
+                    <details class="bg-gray-50 p-3 rounded-lg" open>
+                         <summary class="font-semibold cursor-pointer">Páginas / Cenas</summary>
+                         <div id="pages-container" class="space-y-4 mt-2"></div>
+                         <button type="button" id="add-page-btn" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Adicionar Página</button>
+                    </details>
+                    
+                     <details class="bg-gray-50 p-3 rounded-lg">
+                        <summary class="font-semibold cursor-pointer">Conclusão</summary>
+                        <div class="mt-2 border rounded bg-white">
+                           <div class="formatting-toolbar flex flex-wrap items-center gap-1 p-1 border-b bg-gray-50"></div>
+                           <div id="story-conclusion" contenteditable="true" class="rich-text-editor p-2 w-full focus:outline-none min-h-[8rem]"></div>
+                        </div>
+                    </details>
+
+                     <details class="bg-gray-50 p-3 rounded-lg">
+                        <summary class="font-semibold cursor-pointer">Fontes e Referências</summary>
+                        <div class="mt-2 border rounded bg-white">
+                           <div class="formatting-toolbar flex flex-wrap items-center gap-1 p-1 border-b bg-gray-50"></div>
+                           <div id="story-sources" contenteditable="true" class="rich-text-editor p-2 w-full focus:outline-none min-h-[5rem]"></div>
+                        </div>
+                    </details>
+                </div>
+
+                <hr class="my-6">
+
+                <!-- Ações do Formulário -->
+                <div class="flex justify-end gap-4">
+                    <button type="button" id="cancel-edit-btn" class="bg-gray-500 text-white px-6 py-2 rounded hover:bg-gray-600">Cancelar</button>
+                    <button type="button" id="delete-story-btn" class="bg-red-700 text-white px-6 py-2 rounded hover:bg-red-800 hidden">Excluir História</button>
+                    <button type="submit" class="bg-green-700 text-white px-6 py-2 rounded hover:bg-green-800">Salvar História</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notificação/Toast -->
+    <div id="notification" class="fixed bottom-5 right-5 bg-green-600 text-white py-3 px-6 rounded-lg shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 ease-out z-50">
+        <p id="notification-message"></p>
+    </div>
+
+
+    <script>
+        // --- CONFIGURAÇÃO E INICIALIZAÇÃO ---
+        const SUPABASE_URL = 'https://anrourjpzcplzgkshcyw.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFucm91cmpwemNwbHpna3NoY3l3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTgxNTAyNzIsImV4cCI6MjA3MzcyNjI3Mn0.qDKb3M2KS0eaIlzZy5HOWj-AS5BqiVaEy6guprnT-2I';
+
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // --- ELEMENTOS DO DOM ---
+        const storiesTableContainer = document.getElementById('stories-table-container');
+        const storiesTableBody = document.getElementById('stories-table-body');
+        const loader = document.getElementById('loader');
+        const adminLoginSection = document.getElementById('admin-login-section');
+        const adminPanel = document.getElementById('admin-panel');
+        const loginForm = document.getElementById('login-form');
+        const loginPasswordInput = document.getElementById('login-password');
+        const togglePasswordBtn = document.getElementById('toggle-password-btn');
+        const eyeOpenIcon = document.getElementById('eye-open-icon');
+        const eyeClosedIcon = document.getElementById('eye-closed-icon');
+        const logoutBtn = document.getElementById('logout-btn');
+        const addStoryBtn = document.getElementById('add-story-btn');
+        const editorModal = document.getElementById('editor-modal');
+        const editorForm = document.getElementById('editor-form');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+        const addPageBtn = document.getElementById('add-page-btn');
+        const pagesContainer = document.getElementById('pages-container');
+        const deleteStoryBtn = document.getElementById('delete-story-btn');
+        const imageUploadInput = document.getElementById('image-upload-input');
+        const uploadCoverBtn = document.getElementById('upload-cover-btn');
+        const notification = document.getElementById('notification');
+        const notificationMessage = document.getElementById('notification-message');
+        // Novos elementos para vídeo
+        const storyType = document.getElementById('story-type');
+        const videoFields = document.getElementById('video-fields');
+        const storyVideoUrl = document.getElementById('story-video-url');
+        const storyVideoFormat = document.getElementById('story-video-format');
+
+        // --- ESTADO DA APLICAÇÃO ---
+        let stories = [];
+        let currentUser = null;
+        let lastFocusedEditor = null;
+        let uploadTarget = 'editor'; // 'editor' ou 'cover'
+
+        // --- FUNÇÃO DE NOTIFICAÇÃO ---
+        function showNotification(message, type = 'success') {
+            notificationMessage.textContent = message;
+            notification.classList.remove('bg-red-600', 'bg-green-600');
+            notification.classList.add(type === 'success' ? 'bg-green-600' : 'bg-red-600');
+            notification.classList.remove('opacity-0', 'translate-y-20');
+            setTimeout(() => {
+                notification.classList.add('opacity-0', 'translate-y-20');
+            }, 3000);
+        }
+
+        // --- FUNÇÕES DE RENDERIZAÇÃO E UI ---
+        function toggleVideoFields() {
+            if (storyType.value === 'video') {
+                videoFields.classList.remove('hidden');
+            } else {
+                videoFields.classList.add('hidden');
+            }
+        }
+
+        function renderStoriesTable() {
+            storiesTableBody.innerHTML = '';
+            if (stories.length === 0) {
+                storiesTableBody.innerHTML = `<tr><td colspan="4" class="text-center py-4 text-gray-500">Nenhuma história criada.</td></tr>`;
+                return;
+            }
+            stories.sort((a,b) => new Date(b.criado_em) - new Date(a.criado_em)).forEach(story => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm font-medium text-gray-900">${story.titulo}</div></td>
+                    <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm text-gray-900">${story.categoria || 'N/A'}</div></td>
+                    <td class="px-6 py-4 whitespace-nowrap"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${story.publicado ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">${story.publicado ? 'Publicado' : 'Rascunho'}</span></td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium"><button data-edit-id="${story.id}" class="edit-story-btn text-indigo-600 hover:text-indigo-900">Editar</button></td>
+                `;
+                storiesTableBody.appendChild(row);
+            });
+            document.querySelectorAll('.edit-story-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => openEditorForEdit(e.currentTarget.dataset.editId));
+            });
+        }
+        
+        // --- FUNÇÕES DE DADOS (SUPABASE) ---
+        async function fetchStories() {
+            loader.classList.remove('hidden');
+            storiesTableContainer.classList.add('hidden');
+            const { data, error } = await supabaseClient.from('mitos').select(`*`);
+            if (error) {
+                showNotification('Falha ao carregar histórias: ' + error.message, 'error');
+            } else {
+                stories = data || [];
+                renderStoriesTable();
+                storiesTableContainer.classList.remove('hidden');
+            }
+            loader.classList.add('hidden');
+        }
+
+        // --- LÓGICA DO ADMIN ---
+        async function handleLogin(e) {
+            e.preventDefault();
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ 
+                email: document.getElementById('login-email').value, 
+                password: document.getElementById('login-password').value 
+            });
+            if (error) showNotification('Falha no login: ' + error.message, 'error');
+            else { currentUser = data.user; updateAdminUI(); }
+        }
+
+        async function handleLogout() {
+            await supabaseClient.auth.signOut();
+            currentUser = null;
+            updateAdminUI();
+        }
+
+        function updateAdminUI() {
+            if (currentUser) {
+                adminLoginSection.classList.add('hidden');
+                adminPanel.classList.remove('hidden');
+                fetchStories();
+            } else {
+                adminLoginSection.classList.remove('hidden');
+                adminPanel.classList.add('hidden');
+                storiesTableContainer.classList.add('hidden');
+            }
+        }
+
+        async function checkUserSession() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            currentUser = session ? session.user : null;
+            updateAdminUI();
+        }
+
+        function openEditorForNew() {
+            editorForm.reset();
+            document.getElementById('story-id').value = '';
+            document.getElementById('editor-title').textContent = 'Criar Nova História';
+            ['story-intro', 'story-conclusion', 'story-sources'].forEach(id => document.getElementById(id).innerHTML = '');
+            document.getElementById('story-published').checked = false;
+            document.getElementById('story-kids').checked = false;
+            deleteStoryBtn.classList.add('hidden');
+            pagesContainer.innerHTML = '';
+            addPageToEditor();
+            toggleVideoFields(); // Garante que os campos de vídeo estão no estado correto
+            editorModal.classList.remove('hidden');
+        }
+        
+        async function openEditorForEdit(storyId) {
+            const { data: fullStory, error } = await supabaseClient.from('mitos').select(`*, paginas (*)`).eq('id', storyId).single();
+            if (error) { showNotification('Erro ao carregar dados da história.', 'error'); return; }
+
+            editorForm.reset();
+            document.getElementById('editor-title').textContent = `Editando: ${fullStory.titulo}`;
+            document.getElementById('story-id').value = fullStory.id;
+            document.getElementById('story-title').value = fullStory.titulo;
+            document.getElementById('story-cover').value = fullStory.url_imagem_capa;
+            document.getElementById('story-category').value = fullStory.categoria || 'Egípcia';
+            document.getElementById('story-type').value = fullStory.tipo || 'completa';
+            document.getElementById('story-summary').value = fullStory.resumo || '';
+            document.getElementById('story-published').checked = fullStory.publicado;
+            document.getElementById('story-kids').checked = fullStory.infantil;
+            document.getElementById('story-intro').innerHTML = fullStory.introducao || '';
+            document.getElementById('story-conclusion').innerHTML = fullStory.conclusao || '';
+            document.getElementById('story-sources').innerHTML = fullStory.fontes || '';
+            
+            // Preenche os campos de vídeo
+            storyVideoUrl.value = fullStory.url_video || '';
+            storyVideoFormat.value = fullStory.formato_video || '16:9';
+
+            deleteStoryBtn.classList.remove('hidden');
+            deleteStoryBtn.dataset.storyId = fullStory.id;
+
+            pagesContainer.innerHTML = '';
+            const sortedPages = (fullStory.paginas || []).sort((a,b) => a.numero_pagina - b.numero_pagina);
+            if (sortedPages.length > 0) sortedPages.forEach(page => addPageToEditor(page));
+            else addPageToEditor();
+           
+            toggleVideoFields(); // Mostra/esconde os campos de vídeo conforme o tipo
+            editorModal.classList.remove('hidden');
+        }
+        
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const storyId = document.getElementById('story-id').value;
+            const mitoData = {
+                titulo: document.getElementById('story-title').value,
+                url_imagem_capa: document.getElementById('story-cover').value,
+                introducao: document.getElementById('story-intro').innerHTML,
+                conclusao: document.getElementById('story-conclusion').innerHTML,
+                fontes: document.getElementById('story-sources').innerHTML,
+                categoria: document.getElementById('story-category').value,
+                tipo: storyType.value,
+                resumo: document.getElementById('story-summary').value,
+                publicado: document.getElementById('story-published').checked,
+                infantil: document.getElementById('story-kids').checked,
+                autor_id: currentUser.id,
+                // Adiciona os dados de vídeo
+                url_video: storyVideoUrl.value,
+                formato_video: storyVideoFormat.value
+            };
+
+            let savedMitoId = storyId;
+            if (storyId) {
+                const { error } = await supabaseClient.from('mitos').update(mitoData).eq('id', storyId);
+                if (error) { showNotification('Erro ao atualizar: ' + error.message, 'error'); return; }
+            } else {
+                const { data, error } = await supabaseClient.from('mitos').insert(mitoData).select('id').single();
+                if (error) { showNotification('Erro ao criar: ' + error.message, 'error'); return; }
+                savedMitoId = data.id;
+            }
+
+            const { data: { paginas: originalPages } } = await supabaseClient.from('mitos').select('paginas(*)').eq('id', savedMitoId).single();
+            const pageElements = document.querySelectorAll('.page-editor-item');
+            const currentPagesData = Array.from(pageElements).map(p => ({
+                id: p.querySelector('.page-id').value ? parseInt(p.querySelector('.page-id').value) : null,
+                mito_id: parseInt(savedMitoId),
+                numero_pagina: parseInt(p.querySelector('.page-number').value),
+                conteudo: p.querySelector('.page-content').innerHTML,
+                url_imagem: p.querySelector('.page-image').value,
+                imagem_posicao: p.querySelector('.page-image-position').value
+            }));
+            
+            const originalPageIds = (originalPages || []).map(p => p.id);
+            const currentPageIds = currentPagesData.filter(p => p.id !== null).map(p => p.id);
+            const pagesToDelete = originalPageIds.filter(id => !currentPageIds.includes(id));
+            const pagesToUpsert = currentPagesData.map(({id, ...rest}) => (id ? {id, ...rest} : rest));
+
+            if (pagesToDelete.length > 0) {
+                await supabaseClient.from('paginas').delete().in('id', pagesToDelete);
+            }
+            if (pagesToUpsert.length > 0) {
+                const { error } = await supabaseClient.from('paginas').upsert(pagesToUpsert, { onConflict: 'id' });
+                 if (error) { showNotification('Erro ao salvar páginas: ' + error.message, 'error'); return; }
+            }
+            
+            showNotification('Salvo com Sucesso');
+            editorModal.classList.add('hidden');
+            await fetchStories();
+        }
+        
+        function addPageToEditor(page = {}) {
+            const pageDiv = document.createElement('div');
+            pageDiv.className = 'page-editor-item border p-4 rounded-md relative bg-gray-50';
+            const pageIndex = pagesContainer.children.length + 1;
+
+            pageDiv.innerHTML = `
+                <input type="hidden" class="page-id" value="${page.id || ''}">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="font-bold text-lg">Página ${pageIndex}</label>
+                    <button type="button" class="remove-page-btn bg-red-500 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold">&times;</button>
+                </div>
+                <div class="space-y-2">
+                    <input type="number" class="page-number w-full p-2 border rounded" value="${page.numero_pagina || pageIndex}" placeholder="Número da Página" required>
+                    <input type="url" class="page-image w-full p-2 border rounded" value="${page.url_imagem || ''}" placeholder="URL da Imagem da Cena (opcional)">
+                    <select class="page-image-position w-full p-2 border rounded mt-1 bg-white">
+                        <option value="center" ${(!page.imagem_posicao || page.imagem_posicao === 'center') ? 'selected' : ''}>Foco no Centro (Padrão)</option>
+                        <option value="top" ${page.imagem_posicao === 'top' ? 'selected' : ''}>Foco no Topo</option>
+                        <option value="bottom" ${page.imagem_posicao === 'bottom' ? 'selected' : ''}>Foco no Fundo</option>
+                    </select>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 my-2">Conteúdo da Cena</label>
+                        <div class="border rounded bg-white">
+                            <div class="formatting-toolbar flex flex-wrap items-center gap-1 p-1 border-b bg-gray-50"></div>
+                            <div class="page-content rich-text-editor p-2 w-full focus:outline-none min-h-[10rem]" contenteditable="true">${page.conteudo || ''}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            pageDiv.querySelector('.remove-page-btn').addEventListener('click', () => {
+                pageDiv.remove();
+                document.querySelectorAll('.page-editor-item label.font-bold').forEach((label, index) => {
+                    label.textContent = `Página ${index + 1}`;
+                });
+            });
+            
+            const toolbar = pageDiv.querySelector('.formatting-toolbar');
+            toolbar.innerHTML = `<button type="button" data-command="bold" class="w-8 h-8 rounded hover:bg-gray-200 font-bold">B</button><button type="button" data-command="underline" class="w-8 h-8 rounded hover:bg-gray-200 underline font-bold">U</button><button type="button" data-command="strikeThrough" class="w-8 h-8 rounded hover:bg-gray-200 line-through font-bold">S</button><button type="button" data-command="createLink" class="w-8 h-8 rounded hover:bg-gray-200"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M10.707 8.293a1 1 0 0 0-1.414 1.414l1.414-1.414ZM2 8l-.707-.707a1 1 0 0 0 0 1.414L2 8Zm3.293 3.293a1 1 0 1 0 1.414-1.414l-1.414 1.414Zm0-6.586a1 1 0 1 0-1.414 1.414l1.414-1.414ZM8.586 2.293a1 1 0 0 0-1.414-1.414l1.414 1.414Zm5.707 5.707a1 1 0 0 0 0-1.414L13.586 7.293l.707.707ZM9.293 9.707l-4-4-.707.707 4 4 .707-.707Zm-4-5.414 4-4-.707-.707-4 4 .707.707Zm-.707 5.414 4 4 .707-.707-4-4-.707.707Zm4 5.414-4-4-.707.707 4 4 .707.707ZM11.5 5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5ZM8 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm-5.5.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5Z"/></svg></button><button type="button" data-command="insertImage" class="w-8 h-8 rounded hover:bg-gray-200"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/><path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2h-12zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1h12z"/></svg></button>`;
+            pagesContainer.appendChild(pageDiv);
+        }
+
+        async function handleDeleteStory() {
+            const storyId = deleteStoryBtn.dataset.storyId;
+            if (!storyId || !confirm('Tem certeza que deseja excluir esta história? A ação não pode ser desfeita.')) return;
+            
+            showNotification('Excluindo...');
+            const { error } = await supabaseClient.from('mitos').delete().eq('id', storyId);
+            
+            if (error) {
+                showNotification('Erro ao excluir: ' + error.message, 'error');
+            } else {
+                showNotification('História excluída com sucesso.');
+                editorModal.classList.add('hidden');
+                await fetchStories();
+            }
+        }
+        
+        async function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (uploadTarget === 'editor' && !lastFocusedEditor) {
+                showNotification('Clique na caixa de texto onde deseja inserir a imagem.', 'error');
+                imageUploadInput.value = '';
+                return;
+            }
+
+            showNotification('Enviando imagem...');
+            const filePath = `public/${Date.now()}-${file.name}`;
+            const { error } = await supabaseClient.storage.from('imagens_mitos').upload(filePath, file);
+
+            if (error) {
+                showNotification(`Erro no upload: ${error.message}`, 'error');
+                imageUploadInput.value = '';
+                return;
+            }
+
+            const { data } = supabaseClient.storage.from('imagens_mitos').getPublicUrl(filePath);
+
+            if (data.publicUrl) {
+                if (uploadTarget === 'cover') {
+                    document.getElementById('story-cover').value = data.publicUrl;
+                    showNotification('URL da capa atualizada!', 'success');
+                } else if (uploadTarget === 'editor' && lastFocusedEditor) {
+                    lastFocusedEditor.focus();
+                    document.execCommand('insertImage', false, data.publicUrl);
+                    showNotification('Imagem inserida!', 'success');
+                }
+            } else {
+                showNotification('Não foi possível obter a URL da imagem.', 'error');
+            }
+            imageUploadInput.value = ''; // Reset file input
+        }
+
+        // --- INICIALIZAÇÃO E EVENTOS ---
+        document.addEventListener('DOMContentLoaded', () => {
+            checkUserSession();
+            loginForm.addEventListener('submit', handleLogin);
+            logoutBtn.addEventListener('click', handleLogout);
+            addStoryBtn.addEventListener('click', openEditorForNew);
+            editorForm.addEventListener('submit', handleFormSubmit);
+            cancelEditBtn.addEventListener('click', () => editorModal.classList.add('hidden'));
+            addPageBtn.addEventListener('click', () => addPageToEditor());
+            deleteStoryBtn.addEventListener('click', handleDeleteStory);
+            imageUploadInput.addEventListener('change', handleImageUpload);
+            storyType.addEventListener('change', toggleVideoFields); // Adiciona o evento
+            
+            togglePasswordBtn.addEventListener('click', () => {
+                const type = loginPasswordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                loginPasswordInput.setAttribute('type', type);
+                eyeOpenIcon.classList.toggle('hidden');
+                eyeClosedIcon.classList.toggle('hidden');
+            });
+            
+            uploadCoverBtn.addEventListener('click', () => {
+                uploadTarget = 'cover';
+                imageUploadInput.click();
+            });
+
+            editorModal.addEventListener('click', e => {
+                const button = e.target.closest('button[data-command]');
+                if (!button) return;
+                e.preventDefault();
+                const command = button.dataset.command;
+                const editor = button.closest('.formatting-toolbar').nextElementSibling;
+                if (!editor || !editor.isContentEditable) return;
+                lastFocusedEditor = editor;
+                editor.focus();
+                if (command === 'createLink') {
+                    const url = prompt('Digite a URL do link:');
+                    if (url) document.execCommand(command, false, url);
+                } else if (command === 'insertImage') {
+                    uploadTarget = 'editor';
+                    imageUploadInput.click();
+                } else {
+                    document.execCommand(command, false, null);
+                }
+            });
+
+            editorModal.addEventListener('focusin', e => {
+                if (e.target.classList.contains('rich-text-editor')) lastFocusedEditor = e.target;
+            });
+        });
+    </script>
+</body>
+</html>
+
